@@ -136,6 +136,7 @@ section{position:relative;padding:clamp(80px,10vw,130px) 0;contain:paint}
 .tabs button.on{background:var(--mustard);transform:translateY(-4px)}
 .tabs .shuffle{margin-left:auto;background:var(--red);color:#fff;border-radius:12px;box-shadow:3px 3px 0 var(--ink)}
 .desk{position:relative;height:1180px;z-index:2}
+.pol .src{position:absolute;left:16px;top:22px;font-size:.62rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.85);border:1.5px solid var(--ink);padding:2px 7px;border-radius:999px}
 .desk-hint{position:absolute;right:2%;top:-6px;font-family:var(--hand);font-weight:700;font-size:1.5rem;transform:rotate(4deg);z-index:1;pointer-events:none}
 .pol{will-change:transform;backface-visibility:hidden;position:absolute;width:250px;background:#fff;padding:12px 12px 14px;box-shadow:var(--shadow);cursor:grab;touch-action:none;user-select:none;
   transition:left .7s cubic-bezier(.2,.9,.2,1.15),top .7s cubic-bezier(.2,.9,.2,1.15),transform .35s,box-shadow .2s,opacity .4s}
@@ -319,8 +320,8 @@ footer .hand{font-size:1.4rem;color:var(--ink)}
           <a href="assets/Rishabh-Kushwah-Resume.pdf" download class="btn">📎 Download CV</a>
         </div>
         <div class="notes">
-          <div class="note"><b>12</b>projects on Behance</div>
-          <div class="note"><b>84</b>creatives made</div>
+          <div class="note"><b id="nProj">18</b>projects on my desk</div>
+          <div class="note"><b id="nCre">110</b>creatives made</div>
           <div class="note"><b>1+</b>year in the industry</div>
         </div>
       </div>
@@ -450,11 +451,11 @@ footer .hand{font-size:1.4rem;color:var(--ink)}
   <div class="v-thumbs" id="vThumbs"></div>
 </div>
 
-<script src="data.js"></script>
+<script src="data.js?v=20261201"></script>
 <script>
 const P = window.PROJECTS || [];
 const $ = id => document.getElementById(id);
-const thumb = s => s.replace(/\.webp$/, ".thumb.jpg");
+const thumb = s => s.replace(/\.(webp|png|jpe?g)$/, ".thumb.jpg");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const fine = matchMedia("(pointer: fine)").matches;
 const mobile = () => innerWidth <= 820;
@@ -483,7 +484,7 @@ let z = 50;
 const pols = P.map((p,i) => {
   const el = document.createElement("div"); el.className = "pol"; el.dataset.cat = p.cat; el.dataset.i = i; el.tabIndex = 0;
   el.setAttribute("role","button"); el.setAttribute("aria-label", `Open ${p.title}`);
-  el.innerHTML = `<span class="tape top ${["","pink","blue"][i%3]}"></span>${p.concept ? '<span class="stamp">CONCEPT</span>' : ''}
+  el.innerHTML = `<span class="tape top ${["","pink","blue"][i%3]}"></span>${p.concept ? '<span class="stamp">CONCEPT</span>' : ''}${p.source === 'instagram' ? '<span class="src">IG</span>' : ''}
     <div class="ph"><img src="${thumb(p.imgs[0])}" alt="${p.title}" loading="lazy" decoding="async"></div>
     <div class="cap"><div><b>${p.title}</b><br><small>${p.cat}</small></div><span class="count">${p.imgs.length}×</span></div>`;
   const img = el.querySelector("img");
@@ -492,8 +493,9 @@ const pols = P.map((p,i) => {
 });
 if (pols[1]) pols[1].classList.add("open-hint");
 function scatter(shuffle){
-  if (mobile()) { pols.forEach(el => { el.style.transform = `rotate(${(rnd()*6-3).toFixed(1)}deg)`; el.style.zIndex = ""; }); return; }
-  const W = desk.clientWidth, cols = W > 1100 ? 4 : 3, cw = W / cols, rows = Math.ceil(pols.length / cols), rh = (desk.clientHeight - 60) / rows;
+  if (mobile()) { desk.style.height = ""; pols.forEach(el => { el.style.transform = `rotate(${(rnd()*6-3).toFixed(1)}deg)`; el.style.zIndex = ""; }); return; }
+  const W = desk.clientWidth, cols = W > 1100 ? 4 : 3, cw = W / cols, rows = Math.ceil(pols.length / cols), rh = 380;
+  desk.style.height = rows * rh + 70 + "px";
   const order = pols.map((_,i) => i); if (shuffle) order.sort(() => Math.random() - .5);
   order.forEach((pi,k) => { const el = pols[pi], c = k % cols, r = Math.floor(k / cols);
     const x = c*cw + (cw - 250)/2 + (rnd()*50 - 25), y = r*rh + 24 + (rnd()*40 - 20);
@@ -532,7 +534,7 @@ const sh = document.createElement("button"); sh.className = "shuffle"; sh.textCo
 const V = {el:$("viewer"), img:$("vImg"), title:$("vTitle"), meta:$("vMeta"), thumbs:$("vThumbs"), be:$("vBe"), frame:$("vFrame")};
 let cp = 0, ci = 0, lastFocus;
 function openViewer(i){ cp = i; const p = P[i]; lastFocus = document.activeElement;
-  V.title.textContent = p.title; V.be.href = p.url;
+  V.title.textContent = p.title; V.be.href = p.url; V.be.textContent = (p.source === "instagram" ? "Instagram" : "Behance") + " ↗";
   V.thumbs.innerHTML = p.imgs.map((s,k) => `<button aria-label="Slide ${k+1}"><img src="${thumb(s)}" alt=""></button>`).join("");
   [...V.thumbs.children].forEach((b,k) => b.onclick = () => show(k));
   V.el.classList.add("open"); document.body.style.overflow = "hidden"; show(0); $("vClose").focus(); }
@@ -558,6 +560,7 @@ links.querySelectorAll("a").forEach(a => a.addEventListener("click", () => { lin
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold:.15});
 document.querySelectorAll(".drop").forEach((el,i) => { el.style.transitionDelay = (i%4)*90 + "ms"; io.observe(el); });
 $("yr").textContent = new Date().getFullYear();
+$("nProj").textContent = P.length; $("nCre").textContent = P.reduce((n,p) => n + p.imgs.length, 0);
 
 /* ---------- custom cursor ---------- */
 if (fine && !reduce) {
